@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>The Pour — Whiskey Selector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Spline+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --oak:#15100c; --oak-2:#1f1711; --surface:#271d15; --surface-2:#30241a;
+    --line:#4a382a; --amber:#d2902f; --amber-deep:#b5701c; --brass:#e7c479;
+    --cream:#f1e6d0; --cream-dim:#c6b59a; --smoke:#8a9690; --char:#0d0907;
+  }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ height:100%; }
+  body{
+    font-family:'Spline Sans', system-ui, sans-serif; color:var(--cream);
+    background:radial-gradient(120% 90% at 50% -10%, #2a1d12 0%, var(--oak) 55%, var(--char) 100%);
+    min-height:100dvh; display:flex; flex-direction:column; align-items:center;
+    padding:24px 18px 48px; overflow-x:hidden; line-height:1.55;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(40% 30% at 18% 22%, rgba(210,144,47,.12), transparent 70%),
+      radial-gradient(36% 28% at 84% 78%, rgba(231,196,121,.08), transparent 70%);
+  }
+  .stage{ position:relative; z-index:1; width:100%; max-width:660px; flex:1; display:flex; flex-direction:column; }
+
+  .mast{ text-align:center; margin-bottom:22px; }
+  .mast .eyebrow{ font-size:.7rem; letter-spacing:.42em; text-transform:uppercase; color:var(--brass); font-weight:600; padding-left:.42em; }
+  .mast .rule{ display:flex; align-items:center; justify-content:center; gap:14px; margin-top:10px; color:var(--line); }
+  .mast .rule::before,.mast .rule::after{ content:""; height:1px; flex:1; max-width:120px; background:linear-gradient(90deg,transparent,var(--line)); }
+  .mast .rule::after{ background:linear-gradient(270deg,transparent,var(--line)); }
+  .mast .dot{ width:5px; height:5px; border-radius:50%; background:var(--amber); }
+
+  .meter{ display:flex; align-items:center; gap:18px; justify-content:center; margin-bottom:26px; min-height:96px; }
+  .glass-wrap{ width:78px; height:92px; flex:none; }
+  .drams{ display:flex; flex-direction:column; gap:9px; }
+  .dram{ display:flex; align-items:center; gap:10px; font-size:.74rem; letter-spacing:.12em; text-transform:uppercase; color:var(--cream-dim); transition:color .3s; }
+  .dram .pip{ width:9px; height:9px; border-radius:50%; border:1.5px solid var(--line); background:transparent; transition:all .35s; }
+  .dram.done .pip{ background:var(--amber); border-color:var(--amber); box-shadow:0 0 10px rgba(210,144,47,.5); }
+  .dram.active{ color:var(--cream); }
+  .dram.active .pip{ border-color:var(--brass); box-shadow:0 0 0 3px rgba(231,196,121,.15); }
+
+  .panel{
+    background:linear-gradient(180deg, var(--surface) 0%, var(--oak-2) 100%);
+    border:1px solid var(--line); border-radius:18px; padding:30px 26px 28px;
+    box-shadow:0 30px 60px -30px rgba(0,0,0,.8), inset 0 1px 0 rgba(231,196,121,.06);
+    animation:rise .5s cubic-bezier(.2,.7,.2,1) both;
+  }
+  @keyframes rise{ from{ opacity:0; transform:translateY(14px) scale(.99);} to{opacity:1; transform:none;} }
+
+  .qnum{ font-size:.72rem; letter-spacing:.3em; text-transform:uppercase; color:var(--amber); font-weight:600; margin-bottom:10px; }
+  h1,h2{ font-family:'Fraunces', Georgia, serif; font-weight:600; line-height:1.08; letter-spacing:-.01em; }
+  .question{ font-size:clamp(1.55rem,5.5vw,2.05rem); color:var(--cream); margin-bottom:4px; }
+  .sub{ color:var(--cream-dim); font-size:.95rem; margin-bottom:22px; }
+
+  .opts{ display:grid; gap:12px; }
+  .opt{
+    text-align:left; width:100%; background:var(--surface-2); border:1px solid var(--line);
+    border-radius:13px; padding:15px 17px; color:var(--cream); font-family:inherit; font-size:1rem;
+    cursor:pointer; display:flex; align-items:center; gap:15px;
+    transition:transform .14s, border-color .2s, background .2s, box-shadow .2s;
+  }
+  .opt:hover{ border-color:var(--amber); background:#382a1e; transform:translateY(-2px); }
+  .opt:focus-visible{ outline:2px solid var(--brass); outline-offset:3px; }
+  .opt.sel{ border-color:var(--amber); background:#3a2a1c; box-shadow:0 0 0 1px var(--amber), 0 0 22px -6px rgba(210,144,47,.6); }
+  .opt .emoji{ font-size:1.5rem; flex:none; filter:saturate(1.1); }
+  .opt .otext{ display:flex; flex-direction:column; }
+  .opt .olabel{ font-weight:600; }
+  .opt .odesc{ font-size:.82rem; color:var(--cream-dim); }
+  .opt .nowtag{ margin-left:auto; font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; color:var(--char); background:var(--brass); padding:3px 8px; border-radius:20px; font-weight:600; }
+
+  .otherbox{ margin-top:14px; display:flex; gap:10px; flex-wrap:wrap; animation:rise .3s both; }
+  .otherbox input{
+    flex:1; min-width:180px; background:var(--char); border:1px solid var(--line); border-radius:11px;
+    padding:13px 15px; color:var(--cream); font-family:inherit; font-size:1rem;
+  }
+  .otherbox input:focus{ outline:2px solid var(--brass); outline-offset:2px; border-color:var(--amber); }
+
+  .nav{ display:flex; justify-content:space-between; align-items:center; margin-top:22px; }
+  .back{ background:none; border:none; color:var(--cream-dim); cursor:pointer; font-family:inherit; font-size:.9rem; padding:8px 4px; letter-spacing:.04em; display:inline-flex; align-items:center; gap:7px; transition:color .2s; }
+  .back:hover{ color:var(--cream); }
+  .back:disabled{ opacity:.3; cursor:default; }
+  .hint{ font-size:.8rem; color:var(--cream-dim); }
+
+  .intro{ text-align:center; padding-top:6px; }
+  .intro .biglass{ width:158px; height:126px; margin:8px auto 20px; }
+  .intro h1{ font-size:clamp(2.1rem,8vw,3.1rem); margin-bottom:14px; }
+  .intro h1 em{ font-style:italic; color:var(--brass); }
+  .intro p{ color:var(--cream-dim); max-width:42ch; margin:0 auto 26px; }
+  .cta{
+    background:linear-gradient(180deg, var(--amber) 0%, var(--amber-deep) 100%); color:#241405;
+    border:none; border-radius:40px; font-family:'Fraunces',serif; font-weight:600; font-size:1.05rem;
+    padding:14px 34px; cursor:pointer; letter-spacing:.01em;
+    box-shadow:0 14px 30px -10px rgba(210,144,47,.6), inset 0 1px 0 rgba(255,240,210,.5);
+    transition:transform .15s, box-shadow .2s;
+  }
+  .cta:hover{ transform:translateY(-2px); box-shadow:0 20px 38px -10px rgba(210,144,47,.7); }
+  .cta:focus-visible{ outline:2px solid var(--brass); outline-offset:4px; }
+  .cta.small{ font-size:.95rem; padding:13px 22px; }
+  .linkish{ display:inline-block; margin-top:18px; background:none; border:none; color:var(--cream-dim); font-family:inherit; font-size:.88rem; cursor:pointer; text-decoration:underline; text-underline-offset:3px; text-decoration-color:var(--line); }
+  .linkish:hover{ color:var(--brass); }
+
+  .res-head{ text-align:center; margin-bottom:18px; }
+  .res-head .qnum{ margin-bottom:8px; }
+  .res-head h2{ font-size:clamp(1.7rem,6vw,2.3rem); color:var(--cream); }
+  .res-head .profile{ color:var(--brass); font-size:.92rem; margin-top:10px; font-style:italic; font-family:'Fraunces',serif; }
+
+  .hero{ border:1px solid var(--line); border-radius:16px; padding:12px 12px 14px; margin-bottom:22px;
+    background:radial-gradient(80% 130% at 50% 0%, #2e2116 0%, #1c140d 100%); }
+  .hero-stage{ display:flex; align-items:flex-end; justify-content:center; gap:14px; min-height:132px; position:relative; }
+  .hero-stage::after{ content:""; position:absolute; left:12%; right:12%; bottom:6px; height:1px; background:linear-gradient(90deg,transparent,var(--line) 30%,var(--line) 70%,transparent); }
+  .hero-drink{ width:100px; height:130px; }
+  .hero-food{ width:90px; height:96px; margin-bottom:4px; }
+  .hero-cap{ text-align:center; margin-top:8px; font-family:'Fraunces',serif; font-style:italic; color:var(--brass); font-size:1rem; }
+
+  .pour{ display:flex; gap:14px;
+    background:linear-gradient(180deg, var(--surface) 0%, var(--oak-2) 100%);
+    border:1px solid var(--line); border-radius:16px; padding:16px 16px 18px; margin-bottom:14px;
+    animation:rise .5s cubic-bezier(.2,.7,.2,1) both; }
+  .pour:nth-child(2){ animation-delay:.08s; }
+  .pour:nth-child(3){ animation-delay:.16s; }
+  .pour .mini{ width:54px; flex:none; }
+  .pour .body{ flex:1; min-width:0; }
+  .pour .topline{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .pour .name{ font-family:'Fraunces',serif; font-weight:600; font-size:1.2rem; color:var(--cream); }
+  .pour .origin{ font-size:.7rem; letter-spacing:.16em; text-transform:uppercase; color:var(--brass); white-space:nowrap; font-weight:600; }
+  .pour .kind{ font-size:.82rem; color:var(--cream-dim); margin:3px 0 9px; }
+  .pour .notes{ font-size:.91rem; color:var(--cream); margin-bottom:12px; }
+  .badge-row{ display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .badge{ font-size:.68rem; letter-spacing:.08em; text-transform:uppercase; border:1px solid var(--line); color:var(--cream-dim); padding:3px 9px; border-radius:20px; }
+  .badge.smoke{ border-color:var(--smoke); color:var(--smoke); }
+  .serve{ border-top:1px dashed var(--line); padding-top:11px; display:flex; gap:10px; align-items:flex-start; margin-bottom:13px; }
+  .serve .ico{ font-size:1.05rem; line-height:1.3; flex:none; }
+  .serve .stext{ font-size:.86rem; color:var(--cream-dim); }
+  .serve .stext .sname{ color:var(--cream); font-weight:600; }
+  .serve.suggest{ margin-top:-4px; }
+  .serve.suggest .slabel{ display:block; font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; color:var(--brass); margin-bottom:2px; }
+  .serve.suggest .ico{ filter:saturate(1.1); }
+  .logbtn{
+    width:100%; background:var(--surface-2); border:1px dashed var(--line); color:var(--brass);
+    border-radius:10px; padding:9px 12px; cursor:pointer; font-family:inherit; font-size:.85rem; letter-spacing:.02em;
+    transition:border-color .2s, background .2s, color .2s;
+  }
+  .logbtn:hover{ border-color:var(--amber); background:#33271b; }
+  .logbtn:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+  .logbtn.done{ border-style:solid; border-color:var(--amber); color:#bdf0c4; cursor:default; }
+
+  .res-actions{ display:flex; gap:10px; justify-content:center; margin-top:20px; flex-wrap:wrap; }
+  .ghost{ background:transparent; border:1px solid var(--line); color:var(--cream); border-radius:40px; padding:12px 22px; cursor:pointer; font-family:inherit; font-size:.93rem; transition:border-color .2s, background .2s; }
+  .ghost:hover{ border-color:var(--amber); background:#2e2117; }
+  .ghost:focus-visible{ outline:2px solid var(--brass); outline-offset:3px; }
+
+  .loglist{ display:flex; flex-direction:column; gap:10px; margin-bottom:6px; }
+  .logrow{ display:flex; align-items:center; gap:12px; background:var(--surface-2); border:1px solid var(--line); border-radius:12px; padding:13px 14px; }
+  .logmain{ flex:1; min-width:0; }
+  .logtop{ display:flex; align-items:baseline; gap:10px; justify-content:space-between; flex-wrap:wrap; }
+  .logwhiskey{ font-family:'Fraunces',serif; font-weight:600; color:var(--cream); font-size:1.02rem; }
+  .logorigin{ font-size:.64rem; letter-spacing:.14em; text-transform:uppercase; color:var(--brass); }
+  .logmeta{ font-size:.8rem; color:var(--cream-dim); margin-top:3px; }
+  .logdel{ background:none; border:1px solid var(--line); color:var(--cream-dim); width:30px; height:30px; flex:none; border-radius:8px; cursor:pointer; font-size:.9rem; transition:all .2s; }
+  .logdel:hover{ border-color:#a8503a; color:#e88; }
+  .logempty{ text-align:center; color:var(--cream-dim); padding:26px 10px; line-height:1.7; }
+
+  .footer{ text-align:center; margin-top:30px; font-size:.72rem; color:#7d6a54; letter-spacing:.04em; line-height:1.7; }
+  .footer em{ color:#9a8568; }
+
+  #toast{ position:fixed; left:50%; bottom:26px; transform:translateY(16px); translate:-50% 0; opacity:0;
+    background:var(--char); border:1px solid var(--amber); color:var(--cream); padding:11px 20px; border-radius:30px;
+    font-size:.88rem; z-index:50; pointer-events:none; transition:opacity .25s, transform .25s; box-shadow:0 12px 30px -10px rgba(0,0,0,.7); }
+  #toast.show{ opacity:1; transform:translateY(-6px); translate:-50% 0; }
+
+  @media (max-width:420px){
+    .meter{ gap:13px; } .panel{ padding:24px 18px 22px; } .pour{ padding:14px 13px 16px; }
+    .hero-drink{ width:84px; height:112px; } .hero-food{ width:74px; height:84px; }
+  }
+  @media (prefers-reduced-motion:reduce){ *{ animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="mast">
+    <div class="eyebrow">The Pour</div>
+    <div class="rule"><span class="dot"></span></div>
+  </div>
+  <div class="meter" id="meter" hidden>
+    <div class="glass-wrap" id="glassWrap"></div>
+    <div class="drams" id="drams"></div>
+  </div>
+  <div id="app"></div>
+  <div class="footer">
+    Bottles &amp; flavor map adapted from the wheel in<br>
+    <em>The Essential Scratch &amp; Sniff Guide to Becoming a Whiskey Know It All</em> — Betts · Sacca · MacNaughton.<br>
+    A pour to point you in the right direction. Drink the good stuff slowly.
+  </div>
+</div>
+
+<script>
+/* ===================== glassware ===================== */
+const BRASS='#e7c479';
+function fillGlass(level,id,color){            // simple tumbler used in meter/intro
+  color=color||'var(--amber)';
+  const top=6,bottom=92,span=bottom-top,y=bottom-level*span;
+  return `<svg viewBox="0 0 80 100" width="100%" height="100%" aria-hidden="true">
+    <defs>
+      <clipPath id="cl${id}"><path d="M16 8 L64 8 L60 90 Q60 94 56 94 L24 94 Q20 94 20 90 Z"/></clipPath>
+      <linearGradient id="lq${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".95"/><stop offset="1" stop-color="${color}" stop-opacity=".7"/></linearGradient>
+    </defs>
+    <g clip-path="url(#cl${id})">
+      <rect x="0" width="80" y="${y}" height="${bottom-y+4}" fill="url(#lq${id})" style="transition:y .6s cubic-bezier(.3,.8,.3,1),height .6s cubic-bezier(.3,.8,.3,1)"/>
+      <rect x="0" width="80" y="${y}" height="3" fill="#fff" opacity=".25"/>
+    </g>
+    <path d="M16 8 L64 8 L60 90 Q60 94 56 94 L24 94 Q20 94 20 90 Z" fill="none" stroke="${BRASS}" stroke-opacity=".55" stroke-width="2"/>
+    <ellipse cx="40" cy="9" rx="24" ry="3.4" fill="none" stroke="${BRASS}" stroke-opacity=".55" stroke-width="2"/>
+  </svg>`;
+}
+
+/* the actual drink, by serve style */
+function drinkSVG(style,color,id){
+  color=color||'var(--amber)';const A='d'+id;
+  const grad=`<linearGradient id="g${A}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}"/><stop offset="1" stop-color="${color}" stop-opacity=".72"/></linearGradient>`;
+  if(style==='sour'){            /* coupe + foam + lemon + cherry */
+    return `<svg viewBox="0 0 100 132" width="100%" height="100%" aria-hidden="true"><defs>
+      <clipPath id="c${A}"><path d="M27 51 C30 77 70 77 73 51 Z"/></clipPath>${grad}</defs>
+      <line x1="50" y1="74" x2="50" y2="118" stroke="${BRASS}" stroke-opacity=".6" stroke-width="2.4"/>
+      <ellipse cx="50" cy="120" rx="16" ry="3.2" fill="none" stroke="${BRASS}" stroke-opacity=".6" stroke-width="2.4"/>
+      <g clip-path="url(#c${A})"><rect x="20" y="56" width="60" height="30" fill="url(#g${A})"/></g>
+      <ellipse cx="50" cy="53" rx="22" ry="4.6" fill="#fffaf0"/>
+      <path d="M27 51 C30 77 70 77 73 51" fill="none" stroke="${BRASS}" stroke-opacity=".65" stroke-width="2.4"/>
+      <line x1="27" y1="51" x2="73" y2="51" stroke="${BRASS}" stroke-opacity=".65" stroke-width="2.4"/>
+      <circle cx="33" cy="49" r="6" fill="#f4c64a" stroke="#caa23a" stroke-width="1"/><circle cx="33" cy="49" r="2.3" fill="#fbe39a"/>
+      <circle cx="60" cy="48" r="3.4" fill="#b5341f"/><line x1="60" y1="45" x2="63" y2="39" stroke="#7a4a20" stroke-width="1.3"/></svg>`;
+  }
+  if(style==='cocktail'){        /* tall collins + ice + bubbles + straw + wedge */
+    return `<svg viewBox="0 0 100 132" width="100%" height="100%" aria-hidden="true"><defs>
+      <clipPath id="c${A}"><path d="M36 44 H64 V116 Q64 118 62 118 H38 Q36 118 36 116 Z"/></clipPath>${grad}</defs>
+      <g clip-path="url(#c${A})"><rect x="30" y="58" width="40" height="62" fill="url(#g${A})"/>
+        <rect x="41" y="64" width="13" height="13" rx="2" fill="#fff" opacity=".22" transform="rotate(12 47 70)"/>
+        <rect x="45" y="84" width="12" height="12" rx="2" fill="#fff" opacity=".18" transform="rotate(-8 51 90)"/>
+        <circle cx="44" cy="100" r="1.6" fill="#fff" opacity=".5"/><circle cx="56" cy="92" r="1.3" fill="#fff" opacity=".5"/><circle cx="50" cy="108" r="1.4" fill="#fff" opacity=".45"/></g>
+      <path d="M36 44 H64 V116 Q64 118 62 118 H38 Q36 118 36 116 Z" fill="none" stroke="${BRASS}" stroke-opacity=".65" stroke-width="2.4"/>
+      <line x1="59" y1="38" x2="52" y2="72" stroke="#d98b4a" stroke-width="2.8" stroke-linecap="round"/>
+      <path d="M58 44 q9 0 9 8 l-9 0 z" fill="#f4c64a" stroke="#caa23a" stroke-width="1"/></svg>`;
+  }
+  if(style==='rocks'){           /* rocks glass + big cube + peel */
+    return `<svg viewBox="0 0 100 132" width="100%" height="100%" aria-hidden="true"><defs>
+      <clipPath id="c${A}"><path d="M31 66 H69 L66 114 Q66 116 64 116 H36 Q34 116 34 114 Z"/></clipPath>${grad}</defs>
+      <g clip-path="url(#c${A})"><rect x="28" y="86" width="44" height="32" fill="url(#g${A})"/></g>
+      <rect x="42" y="74" width="20" height="20" rx="3" fill="#cfe6ea" opacity=".32" stroke="#eaf6f8" stroke-opacity=".5" stroke-width="1.2"/>
+      <path d="M42 80 L62 76 M48 94 L48 74" stroke="#fff" stroke-opacity=".3" stroke-width="1"/>
+      <path d="M31 66 H69 L66 114 Q66 116 64 116 H36 Q34 116 34 114 Z" fill="none" stroke="${BRASS}" stroke-opacity=".65" stroke-width="2.4"/>
+      <path d="M39 69 q-7 5 -2 11" fill="none" stroke="#d98b3a" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+  }
+  /* neat — Glencairn nosing glass */
+  return `<svg viewBox="0 0 100 132" width="100%" height="100%" aria-hidden="true"><defs>
+      <clipPath id="c${A}"><path d="M37 58 Q33 92 50 104 Q67 92 63 58 Z"/></clipPath>${grad}</defs>
+      <line x1="50" y1="104" x2="50" y2="120" stroke="${BRASS}" stroke-opacity=".6" stroke-width="2.4"/>
+      <ellipse cx="50" cy="122" rx="14" ry="3" fill="none" stroke="${BRASS}" stroke-opacity=".6" stroke-width="2.4"/>
+      <g clip-path="url(#c${A})"><rect x="30" y="82" width="40" height="24" fill="url(#g${A})"/></g>
+      <path d="M37 58 Q33 92 50 104 Q67 92 63 58" fill="none" stroke="${BRASS}" stroke-opacity=".65" stroke-width="2.4"/>
+      <path d="M41 52 Q50 49 59 52 L63 58 Q50 61 37 58 Z" fill="none" stroke="${BRASS}" stroke-opacity=".65" stroke-width="2.4"/></svg>`;
+}
+
+/* heavy traditional rocks glass — for the opening card */
+function heroRocksSVG(color,id){
+  color=color||'var(--amber)';const A='h'+id;
+  return `<svg viewBox="0 0 140 120" width="100%" height="100%" aria-hidden="true"><defs>
+    <clipPath id="c${A}"><path d="M29 18 Q70 28 111 18 L101 96 Q101 100 96 100 L44 100 Q39 100 39 96 Z"/></clipPath>
+    <linearGradient id="g${A}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}"/><stop offset="1" stop-color="${color}" stop-opacity=".7"/></linearGradient>
+    <linearGradient id="ice${A}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eaf6f8" stop-opacity=".55"/><stop offset="1" stop-color="#bcd9de" stop-opacity=".3"/></linearGradient>
+  </defs>
+  <g clip-path="url(#c${A})">
+    <rect x="18" y="54" width="104" height="50" fill="url(#g${A})"/>
+    <rect x="18" y="54" width="104" height="3" fill="#fff" opacity=".2"/>
+  </g>
+  <g transform="rotate(-9 69 58)">
+    <rect x="52" y="42" width="32" height="32" rx="4" fill="url(#ice${A})" stroke="#eaf6f8" stroke-opacity=".55" stroke-width="1.4"/>
+    <path d="M52 50 L84 46 M60 74 L60 42" stroke="#fff" stroke-opacity=".3" stroke-width="1.2"/>
+    <rect x="56" y="46" width="9" height="8" rx="2" fill="#fff" opacity=".22"/>
+  </g>
+  <path d="M28 18 L40 97" fill="none" stroke="${BRASS}" stroke-opacity=".7" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M112 18 L100 97" fill="none" stroke="${BRASS}" stroke-opacity=".7" stroke-width="2.6" stroke-linecap="round"/>
+  <ellipse cx="70" cy="97" rx="30" ry="6" fill="none" stroke="${BRASS}" stroke-opacity=".7" stroke-width="2.6"/>
+  <ellipse cx="70" cy="89" rx="23" ry="3.4" fill="none" stroke="${BRASS}" stroke-opacity=".28" stroke-width="1.4"/>
+  <ellipse cx="70" cy="18" rx="42" ry="7" fill="none" stroke="${BRASS}" stroke-opacity=".7" stroke-width="2.6"/>
+  <ellipse cx="70" cy="54" rx="34" ry="5" fill="${color}" opacity=".55"/>
+  <ellipse cx="70" cy="53.4" rx="34" ry="4.3" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1"/>
+  <path d="M36 30 Q33 60 44 90" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="4" stroke-linecap="round"/>
+  </svg>`;
+}
+
+/* the food on the plate */
+function foodSVG(food){
+  const plate='<ellipse cx="45" cy="71" rx="34" ry="6.5" fill="#2c2018" stroke="'+BRASS+'" stroke-opacity=".4" stroke-width="2"/>';
+  if(food==='light'){
+    return `<svg viewBox="0 0 90 90" width="100%" height="100%" aria-hidden="true">${plate}
+      <path d="M22 67 L58 67 L30 41 Z" fill="#e9b94a" stroke="#caa23a" stroke-width="1.6" stroke-linejoin="round"/>
+      <circle cx="38" cy="60" r="2.4" fill="#cf9f37"/><circle cx="45" cy="55" r="1.8" fill="#cf9f37"/>
+      <circle cx="62" cy="63" r="4" fill="#7d5a86"/><circle cx="68" cy="65" r="4" fill="#8a6593"/><circle cx="65" cy="58" r="4" fill="#7d5a86"/></svg>`;
+  }
+  if(food==='hearty'){
+    return `<svg viewBox="0 0 90 90" width="100%" height="100%" aria-hidden="true">${plate}
+      <ellipse cx="45" cy="58" rx="27" ry="15" fill="#7a3b29" stroke="#4d2317" stroke-width="2"/>
+      <path d="M30 54 L44 64 M40 50 L54 60 M50 50 L60 58" stroke="#3a1c12" stroke-width="2.4" stroke-linecap="round"/>
+      <ellipse cx="45" cy="58" rx="27" ry="15" fill="none" stroke="#9c5238" stroke-width="1" opacity=".5"/></svg>`;
+  }
+  if(food==='seafood'){
+    return `<svg viewBox="0 0 90 90" width="100%" height="100%" aria-hidden="true">${plate}
+      <ellipse cx="43" cy="56" rx="24" ry="17" fill="#b9b1a0" stroke="#7d7566" stroke-width="2"/>
+      <ellipse cx="43" cy="56" rx="16" ry="11" fill="#d9cdb5"/>
+      <ellipse cx="43" cy="57" rx="10" ry="7" fill="#cdbf9c"/><ellipse cx="41" cy="55" rx="6" ry="4" fill="#eadfc6" opacity=".6"/>
+      <circle cx="70" cy="64" r="6" fill="#f4c64a" stroke="#caa23a" stroke-width="1"/></svg>`;
+  }
+  if(food==='dessert'){
+    return `<svg viewBox="0 0 90 90" width="100%" height="100%" aria-hidden="true">${plate}
+      <rect x="29" y="42" width="32" height="26" rx="3" fill="#5a3220" stroke="#3a1f12" stroke-width="2"/>
+      <line x1="45" y1="42" x2="45" y2="68" stroke="#3a1f12" stroke-width="2"/><line x1="29" y1="55" x2="61" y2="55" stroke="#3a1f12" stroke-width="2"/>
+      <rect x="32" y="45" width="10" height="7" fill="#774a30" opacity=".7"/></svg>`;
+  }
+  if(food==='other'){
+    return `<svg viewBox="0 0 90 90" width="100%" height="100%" aria-hidden="true">
+      <ellipse cx="45" cy="56" rx="23" ry="15" fill="#34271c" stroke="${BRASS}" stroke-opacity=".55" stroke-width="2"/>
+      <ellipse cx="45" cy="56" rx="15" ry="9.5" fill="none" stroke="${BRASS}" stroke-opacity=".3" stroke-width="1.2"/>
+      <path d="M14 42 L14 58 M11 42 L11 50 M17 42 L17 50" stroke="${BRASS}" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+      <path d="M14 50 L14 74" stroke="${BRASS}" stroke-opacity=".55" stroke-width="2" stroke-linecap="round"/>
+      <path d="M76 42 q-4 2 -4 9 l0 23 M76 42 l0 14" stroke="${BRASS}" stroke-opacity=".55" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`;
+  }
+  return ''; /* none */
+}
+
+/* ===================== questions ===================== */
+const QUESTIONS=[
+  { key:'flavor', label:'The Flavor', q:'What are you in the mood for?', sub:'Chase the note that sounds best right now.',
+    opts:[
+      {v:'sweet', e:'🍯', l:'Sweet & smooth', d:'Vanilla, caramel, honey, brown sugar'},
+      {v:'spicy', e:'🌶️', l:'Spicy & bold',   d:'Rye, black pepper, baking spice, oak'},
+      {v:'fruity',e:'🍐', l:'Fruity & floral', d:'Orchard fruit, citrus, light & bright'},
+      {v:'rich',  e:'🍇', l:'Rich & sherried', d:'Dried fruit, nuts, deep oak, dessert'},
+      {v:'smoky', e:'🔥', l:'Smoky & peated',  d:'Campfire, brine, sea air, iodine'},
+    ]},
+  { key:'style', label:'The Serve', q:'How are you drinking it?', sub:'This decides the glass in your hand.',
+    opts:[
+      {v:'sour',     e:'🍋', l:'A Whiskey Sour',       d:'Your house favorite — citrus, sugar, foam'},
+      {v:'cocktail', e:'🍸', l:'A cocktail / mixed',   d:'Old Fashioned, Manhattan, Highball, etc.'},
+      {v:'rocks',    e:'🧊', l:'On the rocks',         d:'A big cube, slow and easy'},
+      {v:'neat',     e:'💎', l:'Neat',                 d:'Nothing between you and the whiskey'},
+    ]},
+  { key:'season', label:'The Season', q:'What season is it out there?', sub:'Lighter pours in the heat, warmer ones when it bites.',
+    opts:[
+      {v:'spring',e:'🌸', l:'Spring', d:'Fresh, floral, easygoing'},
+      {v:'summer',e:'☀️', l:'Summer', d:'Bright, cooling, refreshing'},
+      {v:'autumn',e:'🍂', l:'Autumn', d:'Spiced, mellow, golden'},
+      {v:'winter',e:'❄️', l:'Winter', d:'Deep, warming, full-bodied'},
+    ]},
+  { key:'food', label:'The Pairing', q:'Eating something with it?', sub:'A good match changes the whole glass.',
+    opts:[
+      {v:'none',   e:'🚫', l:'Just the drink',     d:'No food, all focus on the pour'},
+      {v:'light',  e:'🧀', l:'Light bites',        d:'Cheese, charcuterie, nuts, salad'},
+      {v:'hearty', e:'🥩', l:'Something hearty',    d:'Steak, BBQ, burgers, braises'},
+      {v:'seafood',e:'🦪', l:'Seafood or oysters', d:'Briny, raw, grilled fish'},
+      {v:'dessert',e:'🍫', l:'Dessert',            d:'Chocolate, caramel, something sweet'},
+      {v:'other',  e:'✏️', l:'Other (type it)',    d:'Tell me exactly what you’re eating'},
+    ]},
+];
+
+/* ===================== the cellar ===================== */
+const W=[
+  {n:"Maker's Mark",k:"Bourbon (wheated)",o:"USA · Kentucky",c:'#c77f2a',
+   flavor:['sweet'],style:['sour','cocktail','rocks'],season:['spring','summer','autumn','winter'],food:['hearty','dessert','none'],
+   notes:"Soft red-wheat bourbon — vanilla, caramel and baked bread with no rough edges. The friendliest sour base on the shelf.",
+   sour:"Lemon, simple syrup, an egg-white cap. The textbook sour, and it's textbook for a reason.",
+   cocktail:{name:'Old Fashioned',blurb:'Demerara, bitters, orange peel — the soft wheat keeps it gentle.'},
+   sip:"A big rock and a splash of water; the caramel opens right up."},
+  {n:"Buffalo Trace",k:"Bourbon",o:"USA · Kentucky",c:'#c77f2a',
+   flavor:['sweet','spicy'],style:['sour','cocktail','rocks','neat'],season:['autumn','winter','spring'],food:['hearty','none'],
+   notes:"Brown sugar, vanilla and a whisper of mint. Endlessly balanced — it works in anything you pour it into.",
+   sour:"Brown sugar and vanilla make a beautifully balanced sour.",
+   cocktail:{name:'Gold Rush',blurb:'Honey syrup and lemon — the honeyed cousin of a sour.'},
+   sip:"Neat in a Glencairn; it's good enough to drink straight."},
+  {n:"Four Roses Small Batch",k:"Bourbon (high-rye)",o:"USA · Kentucky",c:'#cb852e',
+   flavor:['fruity','sweet','spicy'],style:['sour','cocktail','rocks'],season:['spring','summer'],food:['light','none'],
+   notes:"Floral and fruity with a peppery lift — pear, apricot and rose over a spicy backbone.",
+   sour:"Its floral fruit makes a bright, perfumed sour.",
+   cocktail:{name:'New York Sour',blurb:'A red-wine float over the fruit — gorgeous.'},
+   sip:"Rocks; the floral side blooms as it warms."},
+  {n:"Woodford Reserve",k:"Bourbon",o:"USA · Kentucky",c:'#b9701f',
+   flavor:['rich','sweet'],style:['cocktail','rocks','neat'],season:['autumn','winter'],food:['hearty','dessert'],
+   notes:"Rich and rounded — dried fruit, cocoa and toasted oak. Built for a stirred glass.",
+   sour:"It'll do, but this richness is happier stirred than shaken.",
+   cocktail:{name:'Old Fashioned',blurb:'Demerara, two dashes bitters, orange peel — the benchmark.'},
+   sip:"Neat — let the cocoa and oak unwind."},
+  {n:"Angel's Envy",k:"Bourbon (port finish)",o:"USA · Kentucky",c:'#aa5e1c',
+   flavor:['sweet','fruity','rich'],style:['sour','neat','rocks'],season:['autumn','winter'],food:['dessert','none'],
+   notes:"Finished in port casks — ripe berries, maple and vanilla. Practically dessert in a glass.",
+   sour:"Use maple instead of sugar; it echoes the port-cask sweetness.",
+   cocktail:{name:'Maple Old Fashioned',blurb:'Maple and bitters lean into the ripe-fruit finish.'},
+   sip:"Neat after dinner; it pairs itself with chocolate."},
+  {n:"Wild Turkey 101",k:"Bourbon (high proof)",o:"USA · Kentucky",c:'#b8681c',
+   flavor:['spicy','rich','sweet'],style:['sour','cocktail','rocks'],season:['autumn','winter'],food:['hearty'],
+   notes:"101 proof of caramel, clove and char. Loud and proud — and it cuts beautifully through citrus.",
+   sour:"The proof cuts gorgeously through lemon — a bold, structured sour.",
+   cocktail:{name:'Boulevardier',blurb:'Campari and sweet vermouth; the proof stands up to the bitterness.'},
+   sip:"One big rock to tame the heat."},
+  {n:"George Dickel 12",k:"Tennessee Whiskey",o:"USA · Tennessee",c:'#c98330',
+   flavor:['sweet','mellow'],style:['sour','cocktail','rocks','neat'],season:['summer','autumn'],food:['hearty','none'],
+   notes:"Charcoal-mellowed and silky — corn sweetness, vanilla and a cool minty finish. Underrated cocktail gold.",
+   sour:"Charcoal-mellow silk makes one of the smoothest sours going.",
+   cocktail:{name:'Highball',blurb:'Soda and a lemon twist; the minty finish loves it.'},
+   sip:"Rocks — that cool minty finish is lovely cold."},
+  {n:"Jack Daniel's Single Barrel",k:"Tennessee Whiskey",o:"USA · Tennessee",c:'#bd741e',
+   flavor:['sweet','rich'],style:['sour','cocktail','rocks','neat'],season:['summer','autumn'],food:['hearty'],
+   notes:"A step up from No. 7 — toasted oak, banana bread and brown sugar with real depth.",
+   sour:"Banana-bread sweetness makes a rich, easygoing sour.",
+   cocktail:{name:'Lynchburg Lemonade',blurb:'Triple sec, lemonade, soda — summer-porch territory.'},
+   sip:"Neat or a single cube."},
+  {n:"Rittenhouse Rye",k:"Rye Whiskey",o:"USA · Kentucky",c:'#c07a26',
+   flavor:['spicy'],style:['sour','cocktail','rocks'],season:['autumn','winter'],food:['hearty','none'],
+   notes:"The bartender's rye — baking spice, dried orange and a dry, peppery snap. Made for cocktails.",
+   sour:"Dry spice makes a crisp, grown-up sour.",
+   cocktail:{name:'Manhattan',blurb:'Sweet vermouth and bitters; rye was born for this.'},
+   sip:"Rocks if you like, but it shines in a glass."},
+  {n:"WhistlePig 10",k:"Rye Whiskey",o:"USA / Canada",c:'#b06420',
+   flavor:['spicy','rich'],style:['cocktail','neat','rocks'],season:['autumn','winter'],food:['hearty'],
+   notes:"100% rye, ten years deep — caramel, allspice, leather and mint. Bold but polished.",
+   sour:"Big enough for a sour, but it'd be a shame to bury it.",
+   cocktail:{name:'Manhattan',blurb:'Sweet vermouth and bitters — it carries the drink effortlessly.'},
+   sip:"Neat — too good to drown."},
+  {n:"Lot No. 40",k:"Rye Whisky",o:"Canada · Ontario",c:'#bd7322',
+   flavor:['spicy','rich'],style:['sour','cocktail','rocks','neat'],season:['autumn','winter'],food:['hearty'],
+   notes:"Pot-still Canadian rye — bold pepper, baking spice and a creamy caramel core. A sleeper hit.",
+   sour:"Bold pepper against lemon and a heavier syrup — spicy, never cloying.",
+   cocktail:{name:'Old Fashioned',blurb:'Pot-still spice makes a deep, characterful build.'},
+   sip:"Rocks; the spice mellows as it opens."},
+  {n:"Jameson",k:"Blended Irish Whiskey",o:"Ireland · Cork",c:'#d59a3e',
+   flavor:['mellow','fruity','sweet'],style:['sour','cocktail','rocks'],season:['spring','summer'],food:['light','seafood','none'],
+   notes:"Light, smooth and easy — honey, green apple and a soft nutty finish. The ultimate low-stakes mixer.",
+   sour:"Lemon, sugar, egg white — softer and brighter than a bourbon sour.",
+   cocktail:{name:'Irish Highball',blurb:'Ginger ale and lime; long, light and easy.'},
+   sip:"Rocks, no fuss."},
+  {n:"Redbreast 12",k:"Single Pot Still Irish",o:"Ireland · Cork",c:'#b56a1d',
+   flavor:['rich','fruity'],style:['cocktail','neat','rocks'],season:['autumn','winter'],food:['dessert','none'],
+   notes:"The crown jewel of Irish — sherried dried fruit, marzipan, toasted nuts and Christmas-cake spice.",
+   sour:"A waste in a sour — this one wants to be sipped.",
+   cocktail:{name:'Tipperary',blurb:'Sweet vermouth and green Chartreuse; lush and herbal.'},
+   sip:"Neat, no question — sherried fruit and marzipan."},
+  {n:"Green Spot",k:"Single Pot Still Irish",o:"Ireland · Cork",c:'#cf913a',
+   flavor:['fruity','mellow'],style:['cocktail','neat','rocks'],season:['spring','summer'],food:['light','seafood'],
+   notes:"Orchard fruit, barley sweetness and a clean spicy finish. Bright, elegant and dangerously drinkable.",
+   sour:"Pleasant, but its elegance gets lost shaken.",
+   cocktail:{name:'Whiskey Highball',blurb:'Soda and a lemon twist let the orchard fruit breathe.'},
+   sip:"Neat or a splash of water."},
+  {n:"Suntory Toki",k:"Blended Japanese Whisky",o:"Japan",c:'#d6a045',
+   flavor:['fruity','mellow','sweet'],style:['sour','cocktail','rocks'],season:['spring','summer'],food:['light','seafood','none'],
+   notes:"Light, crisp and elegant — green apple, basil and white pepper. Engineered for the highball.",
+   sour:"Crisp green-apple sweetness makes a clean, refreshing sour.",
+   cocktail:{name:'Toki Highball',blurb:'Heaps of ice, soda, a sharp lemon peel — its native habitat.'},
+   sip:"Best long and cold, but fine neat."},
+  {n:"Hibiki Harmony",k:"Blended Japanese Whisky",o:"Japan",c:'#cf9740',
+   flavor:['fruity','sweet','mellow'],style:['cocktail','neat','rocks'],season:['spring','autumn'],food:['light','none'],
+   notes:"Honey, orange peel and white flowers with a silky mizunara-oak finish. Refinement in a glass.",
+   sour:"Too refined to shake — give it a gentler stage.",
+   cocktail:{name:'Japanese Highball',blurb:'Soda only — but taste it neat first; it earns it.'},
+   sip:"Neat in a tulip glass; honey and orange peel."},
+  {n:"Nikka From the Barrel",k:"Blended Japanese Whisky",o:"Japan",c:'#b56b1f',
+   flavor:['rich','spicy','sweet'],style:['cocktail','neat','rocks'],season:['autumn','winter'],food:['hearty','dessert'],
+   notes:"Cask-strength and concentrated — caramel, baking spice, dark fruit, a long warming finish. Punches above its size.",
+   sour:"Cask strength makes a punchy sour if you want one — go heavy on lemon.",
+   cocktail:{name:'Japanese Old Fashioned',blurb:'A little water, demerara and bitters; the intensity carries it.'},
+   sip:"Neat with a drop of water to bloom it."},
+  {n:"Hakushu 12",k:"Single Malt Japanese",o:"Japan",c:'#c89a52',smoke:true,
+   flavor:['smoky','fruity'],style:['cocktail','neat','rocks'],season:['spring','summer'],food:['seafood','light'],
+   notes:"A gentle wisp of smoke over green pear, mint and herbs. Fresh, forest-y and unusual.",
+   sour:"Light smoke and herbs make an intriguing sour — add fresh mint.",
+   cocktail:{name:'Mint Highball',blurb:'Soda and a slap of mint; the wisp of smoke shines.'},
+   sip:"Neat — chase the faint campfire note."},
+  {n:"Monkey Shoulder",k:"Blended Malt Scotch",o:"Scotland",c:'#c98430',
+   flavor:['sweet','mellow'],style:['sour','cocktail','rocks'],season:['spring','summer','autumn','winter'],food:['none','light'],
+   notes:"Three Speyside malts blended for mixing — vanilla, honey, marmalade and zero rough edges. The cocktail-bar workhorse.",
+   sour:"Built for mixing — makes a smooth, honeyed scotch sour.",
+   cocktail:{name:'Whisky Highball',blurb:'Soda and lemon; the marmalade notes stretch out.'},
+   sip:"Rocks — easy and unfussy."},
+  {n:"Johnnie Walker Black",k:"Blended Scotch (12yr)",o:"Scotland",c:'#aa6320',smoke:true,
+   flavor:['smoky','rich','sweet'],style:['cocktail','rocks','neat'],season:['autumn','winter'],food:['hearty','none'],
+   notes:"A gentle hum of smoke wrapped in raisin, honey and vanilla. The everyman classic — and a sneaky-good cocktail base.",
+   sour:"A faint smoke makes a moody sour, but rocks suit it better.",
+   cocktail:{name:'Rusty Nail',blurb:'Drambuie; honeyed, smoky and very civilised.'},
+   sip:"Rocks; the gentle smoke settles in."},
+  {n:"The Glenlivet 12",k:"Single Malt Scotch",o:"Scotland · Speyside",c:'#d39a44',
+   flavor:['fruity','mellow','sweet'],style:['cocktail','neat','rocks'],season:['spring','summer'],food:['light','none'],
+   notes:"Light and floral — pear, honeysuckle and a clean almond finish. The gentle way into single malt.",
+   sour:"Soft and pretty, but better long than shaken.",
+   cocktail:{name:'Highball',blurb:'A long soda pour lets the orchard notes stretch.'},
+   sip:"Neat — easy and floral."},
+  {n:"Balvenie DoubleWood 12",k:"Single Malt Scotch",o:"Scotland · Speyside",c:'#bd7522',
+   flavor:['rich','sweet','fruity'],style:['neat','rocks'],season:['autumn','winter'],food:['dessert','none'],
+   notes:"Sherry-cask finished — honey, cinnamon, dried fruit and nutty warmth. Cozy and generous.",
+   sour:"Don't — the sherry would be buried.",
+   cocktail:{name:'Godfather',blurb:'Equal parts whisky and amaretto over ice — nutty, sweet, and it loves the honeyed malt.'},
+   sip:"Neat or one cube; honey, cinnamon, dried fruit."},
+  {n:"The Macallan 12 Sherry Oak",k:"Single Malt Scotch",o:"Scotland · Speyside",c:'#a85a1c',
+   flavor:['rich','fruity'],style:['neat','rocks'],season:['autumn','winter'],food:['dessert','none'],
+   notes:"Deep sherry richness — dried fig, raisin, orange and oak. The dessert-after-dinner malt.",
+   sour:"This is a sipping whisky — leave the shaker alone.",
+   cocktail:{name:'Blood & Sand',blurb:'Scotch, cherry liqueur, sweet vermouth and orange — a sweet classic that flatters the sherry.'},
+   sip:"Neat in a copita — pure dried-fruit luxury."},
+  {n:"GlenDronach 12",k:"Single Malt Scotch",o:"Scotland · Highland",c:'#9e521a',
+   flavor:['rich','fruity'],style:['neat','rocks'],season:['winter'],food:['hearty','dessert'],
+   notes:"Sherry-bomb value — raisin, brown sugar, walnut and a savoury depth. Punches far above its price.",
+   sour:"A sherry bomb belongs in a glass, not a shaker.",
+   cocktail:{name:'Rob Roy',blurb:'A Manhattan made with scotch — the sherried malt makes it rich and deep.'},
+   sip:"Neat — rich, raisiny and brooding."},
+  {n:"Talisker 10",k:"Island Single Malt",o:"Scotland · Skye",c:'#9e6322',smoke:true,
+   flavor:['smoky','spicy'],style:['cocktail','neat','rocks'],season:['autumn','winter'],food:['seafood','hearty'],
+   notes:"Peppery smoke, sea-salt and a warming chilli kick. Smoke for people easing into it.",
+   sour:"For the peat-curious: a Penicillin (smoky honey-ginger sour) is a revelation.",
+   cocktail:{name:'Penicillin',blurb:'Honey-ginger, lemon, a smoky Talisker float — the sour gone wild.'},
+   sip:"Neat with a splash; the sea air opens up."},
+  {n:"Lagavulin 16",k:"Islay Single Malt",o:"Scotland · Islay",c:'#8f5a1e',smoke:true,
+   flavor:['smoky','rich'],style:['neat','rocks'],season:['winter'],food:['seafood','hearty'],
+   notes:"Massive, elegant peat — campfire, brine, dark fruit and sweet smoke. A heavyweight done with grace.",
+   sour:"A heavyweight like this wants to be sipped, not shaken.",
+   cocktail:{name:'Penicillin',blurb:'Honey-ginger-lemon sour with a Lagavulin float — sweet, tart and gorgeously smoky.'},
+   sip:"Neat — a slow, fireside dram."},
+  {n:"Laphroaig 10",k:"Islay Single Malt",o:"Scotland · Islay",c:'#92591c',smoke:true,
+   flavor:['smoky'],style:['cocktail','neat'],season:['winter'],food:['seafood'],
+   notes:"Iodine, brine, smoke and seaweed — uncompromising and medicinal. You love it or you don't. (Oysters say yes.)",
+   sour:"A Penicillin with a Laphroaig float turns a sour properly feral — try it once.",
+   cocktail:{name:'Penicillin',blurb:'Honey-ginger-lemon with a smoky float; sweet-sour meets bonfire.'},
+   sip:"Neat; an oyster on the side is transcendent."},
+  {n:"Crown Royal",k:"Blended Canadian Whisky",o:"Canada",c:'#cf9540',
+   flavor:['mellow','sweet'],style:['sour','cocktail','rocks'],season:['summer','spring'],food:['none','light'],
+   notes:"Smooth, light and creamy — vanilla, light fruit and a soft finish. A no-fuss, crowd-pleasing mixer.",
+   sour:"Its softness makes a gentle, approachable sour for an easy night.",
+   cocktail:{name:'Highball',blurb:'Ginger ale and lime; no overthinking.'},
+   sip:"Rocks — smooth and creamy."},
+
+  /* ===== expanded selection — core expressions across the regions ===== */
+  {n:"Glenfiddich 12",k:"Single Malt Scotch",o:"Scotland · Speyside",c:'#d6a045',
+   flavor:['fruity','mellow','sweet'],style:['cocktail','neat','rocks'],season:['spring','summer'],food:['light','none'],
+   notes:"The world's most-poured single malt — fresh pear, green apple and a clean oak finish. An easy first malt.",
+   sour:"Light and crisp; better long than shaken, but pleasant.",
+   cocktail:{name:'Highball',blurb:'Soda and lemon let the orchard fruit breathe.'},
+   sip:"Neat — bright, light and friendly."},
+  {n:"Glenmorangie Original 10",k:"Single Malt Scotch",o:"Scotland · Highland",c:'#d39a44',
+   flavor:['fruity','sweet','mellow'],style:['cocktail','neat','rocks'],season:['spring','summer'],food:['light','none'],
+   notes:"Tall-still elegance — citrus, vanilla, peach and a creamy, floral finish.",
+   sour:"Its citrus side makes a soft, fragrant sour.",
+   cocktail:{name:'Whisky Highball',blurb:'Soda and an orange twist; delicate and refreshing.'},
+   sip:"Neat or a drop of water to open the florals."},
+  {n:"Glenmorangie Lasanta",k:"Single Malt Scotch (sherry)",o:"Scotland · Highland",c:'#a85a1c',
+   flavor:['rich','sweet','fruity'],style:['neat','rocks'],season:['autumn','winter'],food:['dessert','none'],
+   notes:"Sherry-cask Glenmorangie — raisin, toffee, orange and warm spice.",
+   sour:"The sherry would be lost in a shaker.",
+   cocktail:{name:'Rob Roy',blurb:'A scotch Manhattan; the sherry casks make it plush.'},
+   sip:"Neat — toffee and dried fruit."},
+  {n:"Aberlour 12",k:"Single Malt Scotch",o:"Scotland · Speyside",c:'#b56a1d',
+   flavor:['rich','fruity','sweet'],style:['neat','rocks'],season:['autumn','winter'],food:['dessert','none'],
+   notes:"Double-cask Speysider — baked apple, cinnamon, sherried raisin and chocolate.",
+   sour:"Lovely neat; too rich to shake.",
+   cocktail:{name:'Blood & Sand',blurb:'Cherry, vermouth and orange flatter the spiced fruit.'},
+   sip:"Neat or one cube; apple, cinnamon, sherry."},
+  {n:"Oban 14",k:"Single Malt Scotch",o:"Scotland · West Highland",c:'#bd7522',smoke:true,
+   flavor:['rich','smoky','fruity'],style:['neat','rocks','cocktail'],season:['autumn','winter'],food:['seafood','hearty'],
+   notes:"A coastal classic — honey, orange, sea-salt and a faint waft of smoke. Bridges Highland and Island.",
+   sour:"A touch of smoke makes a moody sour, but it sips beautifully.",
+   cocktail:{name:'Coastal Old Fashioned',blurb:'Demerara and orange bitters lean into the honey and brine.'},
+   sip:"Neat with a splash; honey and sea air."},
+  {n:"Dalwhinnie 15",k:"Single Malt Scotch",o:"Scotland · Highland",c:'#d6a045',
+   flavor:['sweet','mellow','fruity'],style:['neat','rocks'],season:['spring','autumn'],food:['dessert','none'],
+   notes:"Heather-honey gentleness — soft malt, vanilla and a cooling finish. Famously easy.",
+   sour:"Too gentle to shake; it would vanish.",
+   cocktail:{name:'Honey Highball',blurb:'Soda and a lemon twist keep its heather-honey lightness.'},
+   sip:"Neat — soft, honeyed and calm."},
+  {n:"The Dalmore 12",k:"Single Malt Scotch",o:"Scotland · Highland",c:'#a85a1c',
+   flavor:['rich','sweet','fruity'],style:['neat','rocks'],season:['autumn','winter'],food:['dessert','none'],
+   notes:"Sherry-led richness — orange marmalade, chocolate, coffee and dried fruit.",
+   sour:"A dessert malt; leave the shaker be.",
+   cocktail:{name:'Rob Roy',blurb:'Sweet vermouth and bitters make the marmalade and chocolate sing.'},
+   sip:"Neat — orange, cocoa and sherry."},
+  {n:"Highland Park 12",k:"Island Single Malt",o:"Scotland · Orkney",c:'#b56a1d',smoke:true,
+   flavor:['rich','smoky','sweet'],style:['neat','rocks'],season:['autumn','winter'],food:['hearty','seafood'],
+   notes:"Orkney's all-rounder — heather honey, sherried fruit and a gentle, aromatic peat smoke.",
+   sour:"Its honeyed smoke makes an interesting sour, but it shines neat.",
+   cocktail:{name:'Viking Old Fashioned',blurb:'Honey syrup and orange bitters echo the heather and smoke.'},
+   sip:"Neat — honey, smoke and dried fruit in balance."},
+  {n:"Springbank 10",k:"Campbeltown Single Malt",o:"Scotland · Campbeltown",c:'#bd7522',smoke:true,
+   flavor:['rich','smoky','fruity'],style:['neat','rocks'],season:['autumn','winter'],food:['seafood','hearty'],
+   notes:"A cult favourite — oily, briny and complex, with pear, vanilla and a wisp of coastal smoke.",
+   sour:"A connoisseur's dram; sip it, don't shake it.",
+   cocktail:{name:'Old Fashioned',blurb:'Demerara and bitters frame its salty, fruity depth.'},
+   sip:"Neat — let the brine, fruit and smoke unfold."},
+  {n:"Bowmore 12",k:"Islay Single Malt",o:"Scotland · Islay",c:'#a85a1c',smoke:true,
+   flavor:['smoky','rich'],style:['neat','rocks','cocktail'],season:['autumn','winter'],food:['seafood','hearty'],
+   notes:"The balanced Islay — lemon, honey and warm peat smoke without the medicinal punch.",
+   sour:"Smoke plus citrus actually makes a great smoky sour.",
+   cocktail:{name:'Penicillin',blurb:'Honey-ginger-lemon with a Bowmore float; smoke meets citrus.'},
+   sip:"Neat with a splash; honeyed smoke."},
+  {n:"Caol Ila 12",k:"Islay Single Malt",o:"Scotland · Islay",c:'#bd7522',smoke:true,
+   flavor:['smoky','fruity'],style:['cocktail','neat','rocks'],season:['autumn','winter'],food:['seafood'],
+   notes:"The lighter, oilier Islay — fresh smoke, lemon, olive brine and a clean finish. Great in cocktails.",
+   sour:"Its bright smoke makes a cracking smoky sour.",
+   cocktail:{name:'Smoky Highball',blurb:'Soda and lemon — the fresh peat carries beautifully long.'},
+   sip:"Neat; citrus and clean smoke."},
+  {n:"Bunnahabhain 12",k:"Islay Single Malt (unpeated)",o:"Scotland · Islay",c:'#a85a1c',
+   flavor:['rich','fruity'],style:['neat','rocks'],season:['autumn','winter'],food:['seafood','dessert'],
+   notes:"The unpeated Islay — sherried nuts, dried fruit and a gentle sea-salt note. Smoke-free Islay.",
+   sour:"Better sipped; its sherry would be buried.",
+   cocktail:{name:'Rob Roy',blurb:'Sweet vermouth and bitters suit the nutty, sherried profile.'},
+   sip:"Neat — sherry, nuts and a salty edge."},
+  {n:"Ardbeg Uigeadail",k:"Islay Single Malt",o:"Scotland · Islay",c:'#9e521a',smoke:true,
+   flavor:['smoky','rich'],style:['neat','rocks'],season:['winter'],food:['seafood','hearty'],
+   notes:"Peat plus sherry — intense smoke wrapped in dark fruit, espresso and chocolate. A powerhouse.",
+   sour:"Far too big and smoky for a shaker.",
+   cocktail:{name:'Smoky Old Fashioned',blurb:'Demerara and bitters tame the peat into something brooding.'},
+   sip:"Neat — campfire, dark fruit and chocolate."},
+  {n:"Bruichladdich The Classic Laddie",k:"Islay Single Malt (unpeated)",o:"Scotland · Islay",c:'#d6a045',
+   flavor:['fruity','mellow','sweet'],style:['cocktail','neat','rocks'],season:['spring','summer'],food:['light','seafood'],
+   notes:"Unpeated Islay — barley sweetness, lemon, wildflower and a coastal freshness. Bright and modern.",
+   sour:"Fresh and citrusy — makes a lovely clean sour.",
+   cocktail:{name:'Highball',blurb:'Soda and lemon let the floral barley shine.'},
+   sip:"Neat — light, grassy and coastal."},
+  {n:"Chivas Regal 12",k:"Blended Scotch",o:"Scotland",c:'#c98430',
+   flavor:['sweet','mellow','fruity'],style:['sour','cocktail','rocks'],season:['spring','autumn'],food:['none','light'],
+   notes:"Smooth and honeyed — ripe apple, vanilla and a creamy, easy finish. A classic mixer.",
+   sour:"Honey and apple make a soft, mellow scotch sour.",
+   cocktail:{name:'Whisky Highball',blurb:'Soda and lemon; clean and easy.'},
+   sip:"Rocks — smooth and round."},
+  {n:"The Famous Grouse",k:"Blended Scotch",o:"Scotland",c:'#cf9540',
+   flavor:['mellow','sweet'],style:['sour','cocktail','rocks'],season:['summer','autumn'],food:['none'],
+   notes:"Scotland's everyday dram — light, easy and faintly sherried. Built for mixing.",
+   sour:"A no-fuss, friendly scotch sour.",
+   cocktail:{name:'Whisky Ginger',blurb:'Ginger ale and lime; the ultimate easy pour.'},
+   sip:"Rocks — simple and pleasant."},
+  {n:"Compass Box Spice Tree",k:"Blended Malt Scotch",o:"Scotland",c:'#b9701f',
+   flavor:['spicy','rich','sweet'],style:['cocktail','neat','rocks'],season:['autumn','winter'],food:['hearty','dessert'],
+   notes:"A clever modern blend — clove, vanilla, baking spice and toasty oak. Cocktail dynamite.",
+   sour:"Its spice makes a warming, characterful sour.",
+   cocktail:{name:'Old Fashioned',blurb:'The clove-and-vanilla spice needs nothing but bitters and sugar.'},
+   sip:"Neat — spiced and silky."},
+  {n:"Bushmills Black Bush",k:"Blended Irish Whiskey",o:"Ireland · Antrim",c:'#b56a1d',
+   flavor:['rich','sweet','mellow'],style:['sour','cocktail','rocks'],season:['autumn','winter'],food:['none','light'],
+   notes:"Heavily sherried Irish — dried fruit, nutty malt and a smooth, rich finish. A step up in depth.",
+   sour:"Its sherried body makes a fuller, rounder sour.",
+   cocktail:{name:'Irish Manhattan',blurb:'Sweet vermouth and bitters suit the dried-fruit depth.'},
+   sip:"Rocks — sherry, nuts and smooth malt."},
+  {n:"Powers Gold Label",k:"Single Pot Still Irish",o:"Ireland · Dublin",c:'#c07a26',
+   flavor:['spicy','sweet','fruity'],style:['sour','cocktail','rocks'],season:['autumn'],food:['hearty','none'],
+   notes:"Pot-still backbone — honey, green apple and a peppery, spicy kick. A bartender's Irish.",
+   sour:"Its pot-still spice gives a sour real character.",
+   cocktail:{name:'Irish Old Fashioned',blurb:'Demerara and bitters lean into the honey and pepper.'},
+   sip:"Rocks — honeyed with a spicy snap."},
+  {n:"Teeling Small Batch",k:"Blended Irish (rum cask)",o:"Ireland · Dublin",c:'#cb852e',
+   flavor:['sweet','fruity','mellow'],style:['sour','cocktail','rocks'],season:['spring','summer'],food:['none','dessert'],
+   notes:"Rum-cask finished — vanilla, soft spice and tropical sweetness. Modern and very mixable.",
+   sour:"The rum-cask sweetness makes a plush, tropical sour.",
+   cocktail:{name:'Whiskey Highball',blurb:'Soda and lime; the rum-cask vanilla loves it.'},
+   sip:"Rocks — sweet, smooth and easy."},
+  {n:"Yamazaki 12",k:"Single Malt Japanese",o:"Japan",c:'#cf9740',
+   flavor:['fruity','rich','sweet'],style:['neat','rocks'],season:['spring','autumn'],food:['light','dessert'],
+   notes:"Japan's benchmark malt — peach, honey, mizunara incense and a hint of sherry. A refined sipper.",
+   sour:"Too precious and refined to shake.",
+   cocktail:{name:'Japanese Old Fashioned',blurb:'A drop of water, demerara and bitters honour the fruit and oak.'},
+   sip:"Neat in a tulip glass; peach, honey and incense."},
+  {n:"Nikka Coffey Grain",k:"Grain Japanese Whisky",o:"Japan",c:'#d6a045',
+   flavor:['sweet','fruity','mellow'],style:['sour','cocktail','rocks','neat'],season:['spring','summer'],food:['dessert','none'],
+   notes:"A column-still charmer — vanilla custard, candied corn and tropical fruit. Sweet and silky.",
+   sour:"Its custard sweetness makes a gorgeous, smooth sour.",
+   cocktail:{name:'Highball',blurb:'Soda and lemon let the vanilla and fruit sparkle.'},
+   sip:"Neat or one cube; pure vanilla custard."},
+  {n:"Mars Iwai Tradition",k:"Blended Japanese Whisky",o:"Japan",c:'#c98430',
+   flavor:['sweet','mellow'],style:['sour','cocktail','rocks'],season:['summer','autumn'],food:['none','hearty'],
+   notes:"A wallet-friendly Japanese blend — sherry, caramel and a soft, mellow finish. A great-value mixer.",
+   sour:"Smooth and sweet — an easy, well-priced sour.",
+   cocktail:{name:'Highball',blurb:'Soda and a lemon peel; the workhorse Japanese highball.'},
+   sip:"Rocks — mellow and caramel-soft."},
+  {n:"Bulleit Bourbon",k:"Bourbon (high-rye)",o:"USA · Kentucky",c:'#c07a26',
+   flavor:['spicy','sweet'],style:['sour','cocktail','rocks'],season:['autumn','winter'],food:['hearty'],
+   notes:"High-rye bourbon — oaky, peppery and dry, with vanilla underneath. A cocktail staple.",
+   sour:"Its dry spice makes a crisp, structured sour.",
+   cocktail:{name:'Old Fashioned',blurb:'The high rye gives the classic real backbone.'},
+   sip:"Rocks — spicy and dry."},
+  {n:"Knob Creek 9",k:"Bourbon",o:"USA · Kentucky",c:'#b9701f',
+   flavor:['rich','sweet','spicy'],style:['cocktail','sour','rocks'],season:['autumn','winter'],food:['hearty'],
+   notes:"Bold and full — maple, toasted oak and dark caramel at a generous proof.",
+   sour:"Its body makes a rich, full-flavoured sour.",
+   cocktail:{name:'Old Fashioned',blurb:'Maple and oak make a deep, satisfying build.'},
+   sip:"One big rock; maple and char."},
+  {n:"Elijah Craig Small Batch",k:"Bourbon",o:"USA · Kentucky",c:'#c77f2a',
+   flavor:['sweet','rich'],style:['sour','cocktail','rocks'],season:['autumn','winter'],food:['dessert','hearty'],
+   notes:"Sweet and oaky — vanilla, toffee, toasted nuts and a warm spice. Punches above its price.",
+   sour:"Vanilla and toffee make a luscious sour.",
+   cocktail:{name:'Old Fashioned',blurb:'Demerara and bitters; the oak and vanilla do the rest.'},
+   sip:"Rocks — toffee, vanilla and oak."},
+  {n:"Booker's",k:"Bourbon (cask strength)",o:"USA · Kentucky",c:'#aa5e1c',
+   flavor:['rich','spicy','sweet'],style:['cocktail','neat','rocks'],season:['winter'],food:['hearty'],
+   notes:"Uncut and unfiltered — huge caramel, oak and spice at barrel proof. For the bold.",
+   sour:"Big enough to power a sour, but go easy and add water.",
+   cocktail:{name:'Old Fashioned',blurb:'A splash of water, demerara and bitters; intense and rich.'},
+   sip:"Neat with water, or over a big rock; barrel-proof depth."},
+  {n:"Old Forester 100",k:"Bourbon (bottled in bond)",o:"USA · Kentucky",c:'#b9701f',
+   flavor:['sweet','spicy','rich'],style:['sour','cocktail','rocks'],season:['autumn','winter'],food:['hearty'],
+   notes:"100-proof value benchmark — caramel, cinnamon and oak with real punch. A cocktail workhorse.",
+   sour:"The proof cuts cleanly through citrus — a robust sour.",
+   cocktail:{name:'Old Fashioned',blurb:'The bonded proof stands up to sugar and bitters.'},
+   sip:"One big rock; caramel and spice."},
+  {n:"Bulleit Rye",k:"Rye Whiskey",o:"USA · Kentucky",c:'#c07a26',
+   flavor:['spicy'],style:['sour','cocktail','rocks'],season:['autumn','winter'],food:['hearty','none'],
+   notes:"95% rye — green, peppery and crisp with a clean finish. A bar-rail favourite.",
+   sour:"Bright pepper makes a sharp, refreshing sour.",
+   cocktail:{name:'Manhattan',blurb:'The crisp spice gives a clean, classic Manhattan.'},
+   sip:"Rocks — peppery and dry."},
+  {n:"Sazerac Rye",k:"Rye Whiskey",o:"USA · Kentucky",c:'#c07a26',
+   flavor:['spicy','sweet','fruity'],style:['cocktail','sour','rocks'],season:['autumn'],food:['none','hearty'],
+   notes:"Soft, aromatic rye — anise, clove, vanilla and candied fruit. The namesake of its own cocktail.",
+   sour:"Its sweeter spice makes a fragrant, easy sour.",
+   cocktail:{name:'Sazerac',blurb:'Absinthe rinse, sugar and Peychaud bitters — the New Orleans classic.'},
+   sip:"Rocks — anise, vanilla and spice."},
+  {n:"High West Double Rye",k:"Rye Whiskey (blend)",o:"USA · Utah",c:'#bd7322',
+   flavor:['spicy'],style:['sour','cocktail','rocks'],season:['autumn','winter'],food:['hearty'],
+   notes:"A blend of young and old ryes — mint, pepper, clove and a touch of sweetness. Lively and versatile.",
+   sour:"Minty spice makes a zippy, herbal sour.",
+   cocktail:{name:'Manhattan',blurb:'The mint-and-pepper edge cuts through the vermouth.'},
+   sip:"Rocks — peppermint and spice."},
+  {n:"Uncle Nearest 1856",k:"Tennessee Whiskey",o:"USA · Tennessee",c:'#b9701f',
+   flavor:['sweet','rich'],style:['sour','cocktail','rocks','neat'],season:['autumn','winter'],food:['hearty','dessert'],
+   notes:"Premium Tennessee honouring Nathan 'Nearest' Green — caramel, maple, toasted nut and a long, sweet finish.",
+   sour:"Maple-caramel richness makes a deluxe sour.",
+   cocktail:{name:'Old Fashioned',blurb:'Its sweetness needs only bitters and an orange peel.'},
+   sip:"Neat or rocks; caramel, maple and oak."},
+  {n:"Canadian Club 100% Rye",k:"Canadian Rye Whisky",o:"Canada",c:'#cb852e',
+   flavor:['spicy','mellow','sweet'],style:['sour','cocktail','rocks'],season:['summer','autumn'],food:['none'],
+   notes:"Easy, affordable rye — light pepper, vanilla and a smooth finish. A relaxed mixer.",
+   sour:"Light spice makes a casual, crowd-pleasing sour.",
+   cocktail:{name:'Whisky Ginger',blurb:'Ginger ale and lime; effortless.'},
+   sip:"Rocks — soft, spicy and easy."},
+  {n:"Pike Creek 10",k:"Canadian Whisky (port finish)",o:"Canada · Ontario",c:'#b56a1d',
+   flavor:['sweet','fruity','spicy'],style:['cocktail','rocks','neat'],season:['autumn','winter'],food:['dessert','hearty'],
+   notes:"Port-barrel finished — red fruit, maple, clove and a rich, rounded sweetness.",
+   sour:"Its fruity sweetness makes a deep, jammy sour.",
+   cocktail:{name:'Maple Old Fashioned',blurb:'Maple and bitters echo the port-cask fruit.'},
+   sip:"Rocks — red fruit, maple and spice."},
+];
+
+/* ===================== state ===================== */
+const answers={};
+let step=-1, lastPicks=null;
+const app=document.getElementById('app');
+const meter=document.getElementById('meter');
+const dramsEl=document.getElementById('drams');
+const glassWrap=document.getElementById('glassWrap');
+
+function nowSeason(){ const m=new Date().getMonth(); if(m<=1||m===11)return'winter'; if(m<=4)return'spring'; if(m<=7)return'summer'; return'autumn'; }
+const NOW=nowSeason();
+const SERVE={ sour:{ico:'🍋',label:'Whiskey Sour',word:'A Whiskey Sour'},
+             cocktail:{ico:'🍸',label:'Cocktail',word:'A cocktail'},
+             rocks:{ico:'🧊',label:'On the rocks',word:'On the rocks'},
+             neat:{ico:'💎',label:'Neat',word:'Served neat'} };
+
+/* ---- saved log (degrades gracefully if storage is blocked) ---- */
+const LKEY='thePour.log.v1'; let memLog=null;
+function loadLog(){ if(memLog)return memLog; try{const r=localStorage.getItem(LKEY); memLog=r?JSON.parse(r):[];}catch(e){memLog=[];} return memLog; }
+function persist(){ try{localStorage.setItem(LKEY,JSON.stringify(memLog));}catch(e){} }
+function addLog(en){ loadLog(); memLog.unshift(en); persist(); }
+function removeLog(id){ loadLog(); memLog=memLog.filter(x=>x.id!==id); persist(); }
+function clearLog(){ memLog=[]; persist(); }
+
+function toast(msg){ let t=document.getElementById('toast'); if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t);} t.textContent=msg; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),1700); }
+function escAttr(s){ return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+function capital(s){ return s?s[0].toUpperCase()+s.slice(1):s; }
+function originRoot(o){ return o.split('·')[0].trim(); }
+function foodLabel(a){ if(a.food==='other')return (a.foodText&&a.foodText.trim())||'something else';
+  return {none:'',light:'light bites',hearty:'a hearty plate',seafood:'seafood',dessert:'dessert'}[a.food]||''; }
+
+/* ===================== meter ===================== */
+function renderMeter(){
+  const answered=['flavor','style','season','food'].filter(k=>answers[k]!==undefined).length;
+  const level=step>=4?1:Math.min(answered/4,1);
+  glassWrap.innerHTML=fillGlass(level,'m','var(--amber)');
+  dramsEl.innerHTML=QUESTIONS.map((qq,i)=>{
+    const done=answers[qq.key]!==undefined, active=i===step;
+    return `<div class="dram ${done?'done':''} ${active?'active':''}"><span class="pip"></span>${qq.label}</div>`;
+  }).join('');
+}
+
+/* ===================== screens ===================== */
+function renderIntro(){
+  meter.hidden=true;
+  const n=loadLog().length;
+  app.innerHTML=`<div class="panel intro">
+    <div class="biglass">${heroRocksSVG('var(--amber)','intro')}</div>
+    <h1>How do you like<br>your <em>whiskey?</em></h1>
+    <p>Four quick questions — flavor, serve, season, and what's on the plate — and we'll pour you two or three bottles worth ordering. Brands and origins, not just “get a bourbon.”</p>
+    <button class="cta" id="begin">Pour me something →</button>
+    <div><button class="linkish" id="viewlog">${n?`My pour log (${n})`:'My pour log'}</button></div>
+  </div>`;
+  document.getElementById('begin').onclick=()=>{ step=0; renderStep(); };
+  document.getElementById('viewlog').onclick=renderLog;
+}
+
+function renderStep(){
+  meter.hidden=false; renderMeter();
+  const qq=QUESTIONS[step];
+  const isSeason=qq.key==='season', isFood=qq.key==='food';
+  const otherSel=isFood && answers.food==='other';
+  app.innerHTML=`<div class="panel">
+    <div class="qnum">Question ${step+1} of 4 · ${qq.label}</div>
+    <h2 class="question">${qq.q}</h2>
+    <div class="sub">${qq.sub}</div>
+    <div class="opts" role="group" aria-label="${qq.q}">
+      ${qq.opts.map(o=>{
+        const sel=answers[qq.key]===o.v?'sel':'';
+        const now=(isSeason&&o.v===NOW)?`<span class="nowtag">Right now</span>`:'';
+        return `<button class="opt ${sel}" data-v="${o.v}">
+          <span class="emoji">${o.e}</span>
+          <span class="otext"><span class="olabel">${o.l}</span><span class="odesc">${o.d}</span></span>${now}
+        </button>`;
+      }).join('')}
+    </div>
+    ${otherSel?`<div class="otherbox">
+       <input id="foodInput" type="text" autocomplete="off" placeholder="e.g. spicy tacos · dark chocolate · sushi · roast chicken" value="${escAttr(answers.foodText)}" />
+       <button class="cta small" id="foodGo">See my picks →</button>
+     </div>`:''}
+    <div class="nav">
+      <button class="back" id="back" ${step===0?'disabled':''}>← Back</button>
+      <span class="hint">${otherSel?'Type it, then tap continue':'Tap to choose'}</span>
+    </div>
+  </div>`;
+
+  app.querySelectorAll('.opt').forEach(btn=>{
+    btn.onclick=()=>{
+      const v=btn.dataset.v;
+      answers[qq.key]=v;
+      if(isFood && v!=='other'){ delete answers.foodText; }
+      renderMeter();
+      if(isFood && v==='other'){ renderStep(); setTimeout(()=>{const i=document.getElementById('foodInput'); if(i)i.focus();},30); return; }
+      setTimeout(()=>{ if(step<3){ step++; renderStep(); } else { step=4; renderResults(true); } },170);
+    };
+  });
+  if(otherSel){
+    const inp=document.getElementById('foodInput'), go=document.getElementById('foodGo');
+    const proceed=()=>{ answers.foodText=(inp.value||'').trim(); step=4; renderResults(true); };
+    go.onclick=proceed;
+    inp.addEventListener('keydown',e=>{ if(e.key==='Enter') proceed(); });
+    inp.addEventListener('input',()=>{ answers.foodText=inp.value; });
+  }
+  const back=document.getElementById('back');
+  back.onclick=()=>{ if(step>0){ step--; renderStep(); } };
+}
+
+/* ===================== engine ===================== */
+function scoreAll(){
+  const a=answers;
+  return W.map(w=>{
+    let s=0;
+    if(w.flavor.includes(a.flavor)) s+=5;
+    if(w.style.includes(a.style))   s+=4;
+    if(w.season.includes(a.season)) s+=2;
+    if(w.food.includes(a.food))     s+=2;
+    s+=Math.random()*0.6;
+    return {w,s};
+  }).sort((x,y)=>y.s-x.s);
+}
+function pickThree(ranked){
+  const out=[ranked[0]]; const used=new Set([originRoot(ranked[0].w.o)]);
+  for(let p=0;p<2;p++){
+    let best=null,bs=-Infinity;
+    for(const r of ranked){ if(out.includes(r))continue;
+      const adj=r.s+(used.has(originRoot(r.w.o))?0:1.6);
+      if(adj>bs){bs=adj;best=r;} }
+    if(best){ out.push(best); used.add(originRoot(best.w.o)); }
+  }
+  return out.map(r=>({w:r.w,logged:false}));
+}
+function profileLine(){
+  const a=answers;
+  const fl={sweet:'sweet-toothed',spicy:'spice-chasing',fruity:'bright & fruity',rich:'rich & sherried',smoky:'smoke-seeking'}[a.flavor];
+  const st={sour:'whiskey-sour',cocktail:'cocktail-minded',rocks:'over-ice',neat:'neat-sipping'}[a.style];
+  return `A ${fl}, ${st} ${a.season} pour.`;
+}
+function drinkName(w,style){ return style==='sour'?'Whiskey Sour':style==='cocktail'?w.cocktail.name:style==='rocks'?'On the rocks':'Neat'; }
+
+function renderResults(reshuffle){
+  meter.hidden=false; renderMeter();
+  if(reshuffle!==false || !lastPicks){ lastPicks=pickThree(scoreAll()); }
+  const a=answers, style=a.style;
+  const fl=foodLabel(a);
+  const cap=`${SERVE[style].word}${fl?`, with ${fl}`:''}.`;
+  const foodArt=foodSVG(a.food);
+
+  const cards=lastPicks.map((p,i)=>{
+    const w=p.w;
+    const sm=SERVE[style];
+    const text= style==='sour'?w.sour : style==='cocktail'?w.cocktail.blurb : w.sip;
+    const sname= style==='sour'?'Whiskey Sour.' : style==='cocktail'?(w.cocktail.name+'.') : style==='rocks'?'On the rocks.' : 'Neat.';
+    const badges=[
+      `<span class="badge">${capital(a.flavor)}</span>`,
+      w.smoke?`<span class="badge smoke">Peat / smoke</span>`:'',
+      `<span class="badge">${w.season.includes(a.season)?capital(a.season):capital(w.season[0])} pour</span>`,
+    ].filter(Boolean).join('');
+    const btn=p.logged
+      ?`<button class="logbtn done" disabled>✓ In your log</button>`
+      :`<button class="logbtn" data-i="${i}">＋ I had this</button>`;
+    const coc = style==='cocktail' ? {name:'Whiskey Sour', blurb:w.sour} : w.cocktail;
+    return `<div class="pour">
+      <div class="mini">${drinkSVG(style,w.c,'p'+i)}</div>
+      <div class="body">
+        <div class="topline"><span class="name">${w.n}</span><span class="origin">${w.o}</span></div>
+        <div class="kind">${w.k}</div>
+        <div class="notes">${w.notes}</div>
+        <div class="badge-row">${badges}</div>
+        <div class="serve"><span class="ico">${sm.ico}</span><span class="stext"><span class="sname">${sname}</span> ${text}</span></div>
+        <div class="serve suggest"><span class="ico">🍸</span><span class="stext"><span class="slabel">Cocktail to try</span><span class="sname">${coc.name}.</span> ${coc.blurb}</span></div>
+        ${btn}
+      </div>
+    </div>`;
+  }).join('');
+
+  const n=loadLog().length;
+  app.innerHTML=`<div class="panel">
+    <div class="res-head">
+      <div class="qnum">Your Pour</div>
+      <h2>Three to order tonight</h2>
+      <div class="profile">${profileLine()}</div>
+    </div>
+    <div class="hero">
+      <div class="hero-stage">
+        <div class="hero-drink">${drinkSVG(style,'var(--amber)','hero')}</div>
+        ${foodArt?`<div class="hero-food">${foodArt}</div>`:''}
+      </div>
+      <div class="hero-cap">${cap}</div>
+    </div>
+    ${cards}
+    <div class="res-actions">
+      <button class="ghost" id="again">Pour again</button>
+      <button class="ghost" id="mylog">My log${n?` (${n})`:''}</button>
+      <button class="cta" id="restart">Start over</button>
+    </div>
+  </div>`;
+
+  app.querySelectorAll('.logbtn:not(.done)').forEach(b=>{
+    b.onclick=()=>{
+      const idx=+b.dataset.i, w=lastPicks[idx].w;
+      addLog({ id:Date.now()+'_'+idx, ts:Date.now(), whiskey:w.n, origin:w.o, kind:w.k,
+               drink:drinkName(w,style), food:foodLabel(a), flavor:a.flavor, season:a.season });
+      lastPicks[idx].logged=true;
+      b.outerHTML=`<button class="logbtn done" disabled>✓ In your log</button>`;
+      toast('Saved to your log');
+      const ml=document.getElementById('mylog'); if(ml) ml.textContent=`My log (${loadLog().length})`;
+    };
+  });
+  document.getElementById('again').onclick=()=>renderResults(true);
+  document.getElementById('mylog').onclick=renderLog;
+  document.getElementById('restart').onclick=()=>{ for(const k of Object.keys(answers))delete answers[k]; lastPicks=null; step=-1; renderIntro(); };
+}
+
+function renderLog(){
+  meter.hidden=true;
+  const log=loadLog();
+  const rows=log.length?log.map(e=>{
+    const d=new Date(e.ts).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+    return `<div class="logrow"><div class="logmain">
+        <div class="logtop"><span class="logwhiskey">${e.whiskey}</span><span class="logorigin">${e.origin}</span></div>
+        <div class="logmeta">${d} · ${e.drink}${e.food?' · '+e.food:''}</div>
+      </div><button class="logdel" data-id="${e.id}" aria-label="Delete">✕</button></div>`;
+  }).join(''):`<div class="logempty">No pours saved yet.<br>Find a whiskey, then tap <b>“＋ I had this”</b> to start your log.</div>`;
+  app.innerHTML=`<div class="panel">
+    <div class="res-head"><div class="qnum">Your Cellar</div><h2>Saved pours</h2></div>
+    <div class="loglist">${rows}</div>
+    <div class="res-actions">
+      ${log.length?'<button class="ghost" id="copylog">Copy log</button>':''}
+      ${log.length?'<button class="ghost" id="clearlog">Clear all</button>':''}
+      <button class="cta" id="backhome">${(answers.food!==undefined)?'Back to picks':'Start tasting'}</button>
+    </div>
+  </div>`;
+  app.querySelectorAll('.logdel').forEach(b=>b.onclick=()=>{ removeLog(b.dataset.id); renderLog(); });
+  const cp=document.getElementById('copylog'); if(cp)cp.onclick=copyLog;
+  const cl=document.getElementById('clearlog'); if(cl)cl.onclick=()=>{ if(confirm('Clear your entire pour log?')){ clearLog(); renderLog(); } };
+  document.getElementById('backhome').onclick=()=>{ if(answers.food!==undefined && lastPicks) renderResults(false); else { step=-1; renderIntro(); } };
+}
+
+function copyLog(){
+  const log=loadLog();
+  if(!log.length){ toast('No pours saved yet'); return; }
+  const text='The Pour — my whiskey log\n\n'+log.map(e=>{
+    const ds=new Date(e.ts).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+    return `${ds} · ${e.whiskey} (${e.origin}) — ${e.drink}${e.food?', with '+e.food:''}`;
+  }).join('\n');
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>toast('Log copied')).catch(()=>fallbackCopy(text));
+  } else fallbackCopy(text);
+}
+function fallbackCopy(text){
+  try{ const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); toast('Log copied'); }
+  catch(e){ toast('Copy not supported here'); }
+}
+
+/* go */
+renderIntro();
+</script>
+</body>
+</html>
